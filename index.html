@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Облако и собственный сервер</title>
+<style>
+  :root {
+    --ink: #1b3a33; --muted: #5b6f68; --page: #f4f6f3;
+    --blue: #2e66a6; --blue-line: #6b9cc8; --blue-soft: #e7f1fb; --blue-border: #c9dcec;
+    --green: #1f9a6e; --green-line: #6aa88a; --green-soft: #ecf5ef; --green-border: #cfe5da;
+    --red: #c9443a; --amber: #c98d1c; --dark: #183a33;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--page); }
+  body { font-family: "DejaVu Sans", Verdana, "Segoe UI", Arial, sans-serif; color: var(--ink); }
+  .page { width: 1600px; margin: 0 auto; padding: 22px 48px 38px; position: relative; }
+  h1 { margin: 0; text-align: center; font-size: 42px; letter-spacing: 1.5px; font-weight: 700; }
+  .sub { text-align: center; color: var(--muted); font-size: 21px; margin-top: 8px; letter-spacing: .3px; }
+
+  .langs { position: absolute; top: 26px; right: 48px; display: flex; border: 2px solid var(--green-border); border-radius: 20px; overflow: hidden; }
+  .langs button { font: inherit; font-size: 15px; font-weight: 700; border: 0; background: #fff; color: var(--muted); padding: 6px 14px; cursor: pointer; }
+  .langs button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+
+  .status-wrap { display: flex; flex-direction: column; align-items: center; margin-top: 16px; }
+  .status { width: 620px; height: 48px; border: 0; border-radius: 24px; position: relative; cursor: pointer;
+    font: inherit; font-size: 19px; font-weight: 700; letter-spacing: 1px; transition: background .25s, color .25s; }
+  .status::before { content: ""; position: absolute; left: 22px; top: 16px; width: 16px; height: 16px; border-radius: 50%; background: currentColor; }
+  .status .arrow { position: absolute; right: 22px; top: 12px; font-size: 18px; opacity: .7; }
+  .status:hover { filter: brightness(.97); }
+  .status:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+  .s0 .status { background: #e3f1ea; color: #127a5c; }
+  .s1 .status { background: #fde9e6; color: #c0413a; }
+  .s2 .status { background: #fdf1d8; color: #946200; }
+  .dots { display: flex; gap: 10px; margin-top: 10px; align-items: center; color: var(--muted); font-size: 14px; }
+  .dots i { width: 10px; height: 10px; border-radius: 50%; background: #c8d3ce; display: inline-block; }
+  .s0 .dots i:nth-child(1), .s1 .dots i:nth-child(2), .s2 .dots i:nth-child(3) { background: var(--ink); }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+  .card { background: #fff; border: 3px solid; border-radius: 26px; position: relative; overflow: hidden; }
+  .card.cloud { border-color: var(--blue-border); }
+  .card.own { border-color: var(--green-border); }
+  .card .head { position: absolute; top: 0; left: 0; right: 0; height: 62px; display: flex; align-items: center; justify-content: center;
+    font-size: 24px; font-weight: 700; letter-spacing: 1px; }
+  .cloud .head { background: var(--blue-soft); }
+  .own .head { background: var(--green-soft); }
+  .card svg.scene { display: block; width: 100%; height: auto; position: relative; }
+  .body { padding: 6px 36px 46px; }
+  .body h3 { margin: 18px 0 14px; font-size: 18px; letter-spacing: 1.5px; }
+  .body ul { list-style: none; margin: 0; padding: 0; }
+  .body li { font-size: 19px; letter-spacing: .3px; padding-left: 28px; position: relative; margin: 0 0 12px; line-height: 1.2; }
+  .body li::before { content: ""; position: absolute; left: 0; top: 3px; width: 16px; height: 16px; border-radius: 50%; }
+  .pros li::before { background: #17876a; }
+  .cons li::before { background: #c9443a; }
+  .note { font-size: 16px; color: var(--muted); margin-top: 22px; letter-spacing: .3px; }
+
+  h2 { text-align: center; font-size: 25px; letter-spacing: 1px; margin: 28px 0 22px; }
+  .plan .head { position: static; height: 58px; font-size: 22px; }
+  .plan.cloud .head { color: var(--blue); }
+  .plan.own .head { color: #2a7553; }
+  .plan ol { list-style: none; margin: 0; padding: 18px 20px 6px; }
+  .plan li { display: flex; align-items: center; gap: 15px; font-size: 18px; letter-spacing: .3px; height: 72px; }
+  .plan li b { flex: none; width: 36px; height: 36px; border-radius: 50%; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 17px; }
+  .plan.cloud li b { background: var(--blue); }
+  .plan.own li b { background: #2f8a60; }
+  .plan .note { margin: 12px 40px 26px; font-size: 16px; }
+
+  .must { background: var(--dark); color: #fff; border-radius: 26px; margin-top: 34px; padding: 22px 0 32px; }
+  .must h2 { margin: 0 0 22px; color: #fff; font-size: 24px; }
+  .must .cols { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .must .col { padding: 0 6px 0 82px; position: relative; min-height: 106px; }
+  .must .col + .col { border-left: 2px solid #4a665f; }
+  .must .col::before { content: ""; position: absolute; left: 44px; top: 8px; width: 24px; height: 24px; border-radius: 50%; background: #94d3b0; }
+  .must strong { display: block; font-size: 17px; letter-spacing: .4px; margin-top: 4px; }
+  .must span { display: block; font-size: 17px; color: #d6e2dd; margin-top: 8px; letter-spacing: .3px; }
+
+  .outro { margin-top: 20px; background: #fff1d6; border: 2px solid #e3c37a; border-radius: 22px; padding: 22px 30px; text-align: center;
+    font-size: 17px; font-weight: 700; letter-spacing: .4px; }
+
+  /* scene state */
+  .only-s1, .only-s2 { display: none; }
+  .s1 .only-s1, .s2 .only-s2 { display: inline; }
+  .s1 .not-s1, .s2 .not-s2 { display: none; }
+  .s2 .lan { stroke: #d4a02a; }
+  .s2 .lan-dot { fill: #d4a02a; }
+  .s2 .ups-box { fill: #fdf1d8; stroke: var(--amber); }
+  .s2 .ups-wire { stroke: #d4a02a; }
+  .capture .langs, .capture .dots, .capture .status .arrow { display: none; }
+  .capture .status { cursor: default; }
+</style>
+</head>
+<body>
+<div class="page s0" id="page">
+  <div class="langs" role="group" aria-label="Language">
+    <button type="button" data-lang="ru" aria-pressed="true">RU</button>
+    <button type="button" data-lang="en" aria-pressed="false">EN</button>
+  </div>
+
+  <h1 data-t="title"></h1>
+  <div class="sub" data-t="subtitle"></div>
+
+  <div class="status-wrap">
+    <button type="button" class="status" id="status" aria-live="polite"><span id="statusText"></span><span class="arrow">▶</span></button>
+    <div class="dots"><i></i><i></i><i></i><span data-t="hint"></span></div>
+  </div>
+
+  <div class="grid2" style="margin-top:22px">
+    <!-- CLOUD -->
+    <section class="card cloud">
+      <div class="head" data-t="cloudTitle"></div>
+      <svg class="scene" viewBox="0 0 736 290" aria-hidden="true">
+        <g stroke-linecap="round" stroke-linejoin="round">
+          <rect x="33" y="91" width="171" height="123" rx="13" fill="#f2f7fc" stroke="#6b9cc8" stroke-width="3.5"/>
+          <rect x="56" y="120" width="42" height="38" fill="#dceaf6" stroke="#6b9cc8" stroke-width="3"/>
+          <path d="M120 172 V146 q0 -8 17 -8 q17 0 17 8 V172 Z" fill="#5aa6da" stroke="#2e66a6" stroke-width="3"/>
+          <circle cx="137" cy="122" r="16" fill="#fdd5b1" stroke="#8a5a44" stroke-width="3"/>
+          <rect x="95" y="170" width="52" height="26" rx="4" fill="#fff" stroke="#6b9cc8" stroke-width="3"/>
+          <line x1="149" y1="182" x2="154" y2="192" stroke="#2e66a6" stroke-width="3"/>
+          <!-- normal / power link -->
+          <g class="not-s1">
+            <circle cx="177" cy="159" r="7" fill="#2e66a6"/>
+            <line x1="202" y1="159" x2="465" y2="159" stroke="#2e66a6" stroke-width="6" stroke-dasharray="16 10"/>
+            <circle cx="252" cy="159" r="7" fill="#2e66a6"/><circle cx="327" cy="159" r="7" fill="#2e66a6"/><circle cx="402" cy="159" r="7" fill="#2e66a6"/>
+          </g>
+          <!-- internet failure -->
+          <g class="only-s1">
+            <line x1="202" y1="159" x2="465" y2="159" stroke="#c9443a" stroke-width="6"/>
+            <circle cx="372" cy="159" r="21" fill="#fff" stroke="#c9443a" stroke-width="5"/>
+            <path d="M362 149 L382 169 M382 149 L362 169" stroke="#c9443a" stroke-width="5"/>
+          </g>
+          <!-- cloud -->
+          <path d="M540 150 H690 a40 40 0 0 0 6 -80 a28 28 0 0 0 -32 -14 a62 62 0 0 0 -112 18 a40 40 0 0 0 -12 76 Z" fill="#ddebf9" stroke="#6b9cc8" stroke-width="3.5"/>
+          <rect x="552" y="116" width="54" height="46" rx="8" fill="#fff" stroke="#6b9cc8" stroke-width="3"/>
+          <rect x="616" y="116" width="44" height="46" rx="8" fill="#fff" stroke="#6b9cc8" stroke-width="3"/>
+          <circle cx="565" cy="130" r="3.5" fill="#1f9a6e"/><circle cx="565" cy="147" r="3.5" fill="#1f9a6e"/>
+          <path d="M577 130 H596 M577 147 H596 M627 130 H648 M627 147 H648" stroke="#8fb6d8" stroke-width="3.5"/>
+          <!-- sea + cable -->
+          <path d="M222 198 q12 -8 24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 M222 210 q12 -8 24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0" fill="none" stroke="#8fbcd6" stroke-width="2.5"/>
+          <path d="M226 226 q70 -12 152 -2 M437 222 q70 6 136 0" fill="none" stroke="#3f5862" stroke-width="8"/>
+          <path class="only-s1" d="M383 212 L397 240 L412 212" fill="none" stroke="#c9443a" stroke-width="5"/>
+        </g>
+        <g font-family="inherit" text-anchor="middle">
+          <text x="118" y="237" font-size="15.7" fill="#5b6f68" letter-spacing=".5" data-t="employee"></text>
+          <text x="598" y="190" font-size="15.9" fill="#5b6f68" letter-spacing=".5" data-t="cloudLabel"></text>
+          <text x="342" y="251" font-size="12.9" font-weight="700" fill="#1b3a33" letter-spacing=".5" data-t="cable"></text>
+          <text x="368" y="277" font-size="15.9" fill="#5b6f68" letter-spacing=".3" data-t="cloudCaption"></text>
+          <g class="only-s1">
+            <rect x="473" y="220" width="205" height="31" rx="15.5" fill="#fde9e6"/>
+            <text x="575" y="241" font-size="13" font-weight="700" fill="#1b3a33" letter-spacing=".5" data-t="cloudDown"></text>
+          </g>
+        </g>
+      </svg>
+      <div class="body">
+        <h3 data-t="pros"></h3>
+        <ul class="pros"><li data-t="cp1"></li><li data-t="cp2"></li></ul>
+        <h3 data-t="cons"></h3>
+        <ul class="cons"><li data-t="cc1"></li><li data-t="cc2"></li></ul>
+        <div class="note" data-t="cloudNote"></div>
+      </div>
+    </section>
+
+    <!-- OWN SERVER -->
+    <section class="card own">
+      <div class="head" data-t="ownTitle"></div>
+      <svg class="scene" viewBox="0 0 736 290" aria-hidden="true">
+        <g stroke-linecap="round" stroke-linejoin="round">
+          <rect x="31" y="91" width="171" height="123" rx="13" fill="#f2f8f4" stroke="#6aa88a" stroke-width="3.5"/>
+          <rect x="54" y="120" width="42" height="38" fill="#dff0e6" stroke="#6aa88a" stroke-width="3"/>
+          <path d="M118 172 V146 q0 -8 17 -8 q17 0 17 8 V172 Z" fill="#65b98a" stroke="#4f9a72" stroke-width="3"/>
+          <circle cx="135" cy="122" r="16" fill="#fdd5b1" stroke="#8a5a44" stroke-width="3"/>
+          <rect x="93" y="170" width="52" height="26" rx="4" fill="#fff" stroke="#6aa88a" stroke-width="3"/>
+          <line x1="147" y1="182" x2="152" y2="192" stroke="#4f9a72" stroke-width="3"/>
+          <line class="lan" x1="207" y1="159" x2="468" y2="159" stroke="#1f9a6e" stroke-width="6" stroke-dasharray="16 10"/>
+          <circle class="lan-dot" cx="214" cy="159" r="7" fill="#1f9a6e"/><circle class="lan-dot" cx="283" cy="159" r="7" fill="#1f9a6e"/>
+          <circle class="lan-dot" cx="353" cy="159" r="7" fill="#1f9a6e"/><circle class="lan-dot" cx="423" cy="159" r="7" fill="#1f9a6e"/>
+          <rect x="487" y="84" width="139" height="126" rx="14" fill="#eaf5ef" stroke="#6aa88a" stroke-width="3.5"/>
+          <rect x="506" y="106" width="101" height="26" rx="6" fill="#fff" stroke="#6aa88a" stroke-width="3"/>
+          <rect x="506" y="141" width="101" height="26" rx="6" fill="#fff" stroke="#6aa88a" stroke-width="3"/>
+          <circle cx="519" cy="119" r="4" fill="#1f9a6e"/><circle cx="519" cy="154" r="4" fill="#1f9a6e"/>
+          <path d="M534 119 H592 M534 154 H592" stroke="#a5cdb8" stroke-width="3.5"/>
+          <line class="ups-wire" x1="450" y1="198" x2="487" y2="198" stroke="#1f9a6e" stroke-width="5"/>
+          <rect class="ups-box" x="413" y="163" width="20" height="12" fill="none" stroke="#8fa59b" stroke-width="3"/>
+          <rect class="ups-box" x="394" y="175" width="56" height="53" fill="#eef2ef" stroke="#8fa59b" stroke-width="3.5"/>
+          <line class="not-s2" x1="408" y1="198" x2="436" y2="198" stroke="#8fa59b" stroke-width="3.5"/>
+          <path class="only-s2" d="M426 183 L412 204 H422 L417 222 L434 197 H424 Z" fill="#e0a52a" stroke="#c98d1c" stroke-width="1.5"/>
+        </g>
+        <g font-family="inherit" text-anchor="middle">
+          <text x="117" y="237" font-size="15.7" fill="#5b6f68" letter-spacing=".5" data-t="employee"></text>
+          <text x="338" y="131" font-size="15.8" fill="#5b6f68" letter-spacing=".5" data-t="lan"></text>
+          <text x="557" y="237" font-size="15.6" fill="#5b6f68" letter-spacing=".5" data-t="serverRoom"></text>
+          <text x="419" y="258" font-size="12.9" font-weight="700" fill="#1b3a33" letter-spacing=".5" data-t="backup"></text>
+          <text x="368" y="277" font-size="16" fill="#5b6f68" letter-spacing=".3" data-t="ownCaption"></text>
+          <g class="only-s2">
+            <rect x="630" y="98" width="102" height="30" rx="15" fill="#fdf1d8" stroke="#d9a640" stroke-width="2"/>
+            <text x="681" y="117.5" font-size="10.8" font-weight="700" fill="#1b3a33" letter-spacing="0" data-t="upsOn"></text>
+          </g>
+        </g>
+      </svg>
+      <div class="body">
+        <h3 data-t="pros"></h3>
+        <ul class="pros"><li data-t="op1"></li><li data-t="op2"></li><li data-t="op3"></li></ul>
+        <h3 data-t="cons"></h3>
+        <ul class="cons"><li data-t="oc1"></li></ul>
+      </div>
+    </section>
+  </div>
+
+  <h2 data-t="prepare"></h2>
+  <div class="grid2">
+    <section class="card plan cloud">
+      <div class="head" data-t="ifCloud"></div>
+      <ol><li><b>1</b><span data-t="c1"></span></li></ol>
+    </section>
+    <section class="card plan own">
+      <div class="head" data-t="ifOwn"></div>
+      <ol>
+        <li><b>1</b><span data-t="o1"></span></li>
+        <li><b>2</b><span data-t="o2"></span></li>
+        <li><b>3</b><span data-t="o3"></span></li>
+        <li><b>4</b><span data-t="o4"></span></li>
+        <li><b>5</b><span data-t="o5"></span></li>
+      </ol>
+      <div class="note" data-t="ownPlanNote"></div>
+    </section>
+  </div>
+
+  <section class="must">
+    <h2 data-t="must"></h2>
+    <div class="cols">
+      <div class="col"><strong data-t="m1"></strong><span data-t="m1s"></span></div>
+      <div class="col"><strong data-t="m2"></strong><span data-t="m2s"></span></div>
+      <div class="col"><strong data-t="m3"></strong><span data-t="m3s"></span></div>
+    </div>
+  </section>
+
+  <div class="outro" data-t="outro"></div>
+</div>
+
+<script>
+const T = {
+  ru: {
+    title: "ГДЕ ЗАПУСКАТЬ LLM И СЕТЬ ИИ-АГЕНТОВ?",
+    subtitle: "Сравнение размещения и план подготовки отдела ИТ",
+    states: ["ОБЫЧНАЯ РАБОТА", "СБОЙ ИНТЕРНЕТ-МАРШРУТА", "ПИТАНИЕ ОТ ИБП / ГЕНЕРАТОРА"],
+    hint: "нажмите на плашку, чтобы переключить сценарий",
+    cloudTitle: "ОБЛАЧНАЯ LLM", ownTitle: "СВОЙ СЕРВЕР",
+    employee: "СОТРУДНИК", cloudLabel: "ОБЛАКО", cable: "ИНТЕРНЕТ / ПОДВОДНЫЙ КАБЕЛЬ",
+    cloudCaption: "Запрос уходит через интернет к провайдеру модели", cloudDown: "ОБЛАКО НЕ ДОСТУПНО",
+    lan: "ЛОКАЛЬНАЯ СЕТЬ", serverRoom: "СЕРВЕРНАЯ", backup: "ПИТАНИЕ РЕЗЕРВИРУЕТСЯ",
+    ownCaption: "Агенты и документы остаются внутри сети филиала", upsOn: "ИБП ВКЛЮЧЁН",
+    pros: "ПЛЮСЫ", cons: "МИНУСЫ",
+    cp1: "Провайдер обслуживает серверы и питание*", cp2: "Быстрый доступ к мощным моделям",
+    cc1: "Данные отправляются провайдеру", cc2: "Зависимость от интернета и сервиса",
+    cloudNote: "* Уточнить резервирование и восстановление у провайдера",
+    op1: "Документы и управление внутри сети", op2: "Работает по LAN при сбое интернета",
+    op3: "Переживёт отключение питания с ИБП/генератором",
+    oc1: "ИТ отвечает за защиту, обновления и восстановление",
+    prepare: "ЧТО ПОДГОТОВИТЬ ОТДЕЛУ ИТ", ifCloud: "ЕСЛИ ВЫБРАТЬ ОБЛАКО", ifOwn: "ЕСЛИ ВЫБРАТЬ СВОЙ СЕРВЕР",
+    c1: "Выбрать провайдера, модель, регион и бюджет",
+    o1: "Оценить нагрузку; купить и проверить GPU", o2: "Отдельная VLAN + firewall; ограничить трафик",
+    o3: "VPN + SSO/MFA; статический IP, если нужен", o4: "Резерв питания: UPS/генератор для LAN",
+    o5: "Копия вне площадки; тест восстановления, патчи, мониторинг",
+    ownPlanNote: "Добавить охлаждение, DR-план и проверку резервных копий",
+    must: "ОБЯЗАТЕЛЬНО ДЛЯ ЛЮБОГО ВАРИАНТА",
+    m1: "Отдельная учётная запись", m1s: "каждому агенту; минимум прав",
+    m2: "Сначала только чтение", m2s: "важные действия подтверждает человек",
+    m3: "Логи и контроль инструментов", m3s: "тесты prompt injection и отключение доступа",
+    outro: "ВЫВОД: для внутренних данных — закрытый контур; облако подключать после проверки условий данных.",
+    docTitle: "Облако и собственный сервер"
+  },
+  en: {
+    title: "WHERE TO RUN LLMs AND AI AGENTS?",
+    subtitle: "Hosting comparison and IT department preparation plan",
+    states: ["NORMAL OPERATION", "INTERNET ROUTE FAILURE", "POWER FROM UPS / GENERATOR"],
+    hint: "click the banner to switch the scenario",
+    cloudTitle: "CLOUD LLM", ownTitle: "OWN SERVER",
+    employee: "EMPLOYEE", cloudLabel: "CLOUD", cable: "INTERNET / SUBSEA CABLE",
+    cloudCaption: "Requests travel over the internet to the model provider", cloudDown: "CLOUD UNREACHABLE",
+    lan: "LOCAL NETWORK", serverRoom: "SERVER ROOM", backup: "BACKUP POWER",
+    ownCaption: "Agents and documents stay inside the branch network", upsOn: "UPS ON",
+    pros: "PROS", cons: "CONS",
+    cp1: "Provider runs the servers and power*", cp2: "Fast access to powerful models",
+    cc1: "Data is sent to the provider", cc2: "Depends on the internet and the service",
+    cloudNote: "* Confirm redundancy and recovery with the provider",
+    op1: "Documents and control stay inside the network", op2: "Works over the LAN during an internet outage",
+    op3: "Survives power cuts with a UPS/generator",
+    oc1: "IT owns security, updates and recovery",
+    prepare: "WHAT THE IT DEPARTMENT SHOULD PREPARE", ifCloud: "IF YOU CHOOSE THE CLOUD", ifOwn: "IF YOU CHOOSE YOUR OWN SERVER",
+    c1: "Choose a provider, model, region and budget",
+    o1: "Estimate the load; buy and test GPUs", o2: "Separate VLAN + firewall; restrict traffic",
+    o3: "VPN + SSO/MFA; static IP if needed", o4: "Backup power: UPS/generator for the LAN",
+    o5: "Off-site backup; restore tests, patches, monitoring",
+    ownPlanNote: "Add cooling, a DR plan and backup verification",
+    must: "REQUIRED FOR EITHER OPTION",
+    m1: "Separate account", m1s: "for every agent; least privilege",
+    m2: "Read-only first", m2s: "a human approves important actions",
+    m3: "Logs and tool control", m3s: "prompt injection tests and access cut-off",
+    outro: "BOTTOM LINE: keep internal data in a closed environment; connect the cloud only after checking data terms.",
+    docTitle: "Cloud vs. own server"
+  }
+};
+
+const page = document.getElementById("page");
+const params = new URLSearchParams(location.search);
+let lang = params.get("lang") === "en" ? "en" : (params.get("lang") === "ru" ? "ru" : null);
+if (!lang) { try { lang = localStorage.getItem("cvs-lang"); } catch (e) {} }
+if (lang !== "en") lang = "ru";
+let state = Math.min(2, Math.max(0, parseInt(params.get("s") || "0", 10) || 0));
+if (params.get("capture") === "1") page.classList.add("capture");
+
+function render() {
+  const t = T[lang];
+  document.documentElement.lang = lang;
+  document.title = t.docTitle;
+  document.querySelectorAll("[data-t]").forEach(el => { el.textContent = t[el.dataset.t]; });
+  document.getElementById("statusText").textContent = t.states[state];
+  document.getElementById("status").title = t.hint;
+  page.classList.remove("s0", "s1", "s2");
+  page.classList.add("s" + state);
+  document.querySelectorAll(".langs button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+}
+
+document.getElementById("status").addEventListener("click", () => { state = (state + 1) % 3; render(); });
+document.querySelectorAll(".langs button").forEach(b => b.addEventListener("click", () => {
+  lang = b.dataset.lang;
+  try { localStorage.setItem("cvs-lang", lang); } catch (e) {}
+  render();
+}));
+
+function fit() {
+  const w = document.documentElement.clientWidth;
+  document.body.style.zoom = w < 1600 ? (w / 1600) : "";
+}
+window.addEventListener("resize", fit);
+fit();
+render();
+</script>
+</body>
+</html>
