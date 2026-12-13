@@ -81,6 +81,9 @@
   .only-s1, .only-s2 { display: none; }
   .s1 .only-s1, .s2 .only-s2 { display: inline; }
   .s1 .not-s1, .s2 .not-s2 { display: none; }
+  .down { display: none; }
+  .s1 .down, .s2 .down { display: inline; }
+  .s1 .up, .s2 .up { display: none; }
   .s2 .lan { stroke: #d4a02a; }
   .s2 .lan-dot { fill: #d4a02a; }
   .s2 .ups-box { fill: #fdf1d8; stroke: var(--amber); }
@@ -116,14 +119,14 @@
           <circle cx="137" cy="122" r="16" fill="#fdd5b1" stroke="#8a5a44" stroke-width="3"/>
           <rect x="95" y="170" width="52" height="26" rx="4" fill="#fff" stroke="#6b9cc8" stroke-width="3"/>
           <line x1="149" y1="182" x2="154" y2="192" stroke="#2e66a6" stroke-width="3"/>
-          <!-- normal / power link -->
-          <g class="not-s1">
+          <!-- normal link -->
+          <g class="up">
             <circle cx="177" cy="159" r="7" fill="#2e66a6"/>
             <line x1="202" y1="159" x2="465" y2="159" stroke="#2e66a6" stroke-width="6" stroke-dasharray="16 10"/>
             <circle cx="252" cy="159" r="7" fill="#2e66a6"/><circle cx="327" cy="159" r="7" fill="#2e66a6"/><circle cx="402" cy="159" r="7" fill="#2e66a6"/>
           </g>
-          <!-- internet failure -->
-          <g class="only-s1">
+          <!-- cloud unreachable (internet failure or power outage) -->
+          <g class="down">
             <line x1="202" y1="159" x2="465" y2="159" stroke="#c9443a" stroke-width="6"/>
             <circle cx="372" cy="159" r="21" fill="#fff" stroke="#c9443a" stroke-width="5"/>
             <path d="M362 149 L382 169 M382 149 L362 169" stroke="#c9443a" stroke-width="5"/>
@@ -136,7 +139,8 @@
           <path d="M577 130 H596 M577 147 H596 M627 130 H648 M627 147 H648" stroke="#8fb6d8" stroke-width="3.5"/>
           <!-- sea + cable -->
           <path d="M222 198 q12 -8 24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 M222 210 q12 -8 24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0" fill="none" stroke="#8fbcd6" stroke-width="2.5"/>
-          <path d="M226 226 q70 -12 152 -2 M437 222 q70 6 136 0" fill="none" stroke="#3f5862" stroke-width="8"/>
+          <path class="only-s1" d="M226 226 q70 -12 152 -2 M437 222 q70 6 136 0" fill="none" stroke="#3f5862" stroke-width="8"/>
+          <path class="not-s1" d="M226 226 q70 -12 152 -2 q30 2 59 -2 q70 6 136 0" fill="none" stroke="#3f5862" stroke-width="8"/>
           <path class="only-s1" d="M383 212 L397 240 L412 212" fill="none" stroke="#c9443a" stroke-width="5"/>
         </g>
         <g font-family="inherit" text-anchor="middle">
@@ -144,9 +148,9 @@
           <text x="598" y="190" font-size="15.9" fill="#5b6f68" letter-spacing=".5" data-t="cloudLabel"></text>
           <text x="342" y="251" font-size="12.9" font-weight="700" fill="#1b3a33" letter-spacing=".5" data-t="cable"></text>
           <text x="368" y="277" font-size="15.9" fill="#5b6f68" letter-spacing=".3" data-t="cloudCaption"></text>
-          <g class="only-s1">
+          <g class="down">
             <rect x="473" y="220" width="205" height="31" rx="15.5" fill="#fde9e6"/>
-            <text x="575" y="241" font-size="13" font-weight="700" fill="#1b3a33" letter-spacing=".5" data-t="cloudDown"></text>
+            <text x="575" y="241" font-size="13" font-weight="700" fill="#c0413a" letter-spacing=".5" data-t="cloudDown"></text>
           </g>
         </g>
       </svg>
@@ -241,7 +245,7 @@ const T = {
   ru: {
     title: "ГДЕ ЗАПУСКАТЬ LLM И СЕТЬ ИИ-АГЕНТОВ?",
     subtitle: "Сравнение размещения и план подготовки отдела ИТ",
-    states: ["ОБЫЧНАЯ РАБОТА", "СБОЙ ИНТЕРНЕТ-МАРШРУТА", "ПИТАНИЕ ОТ ИБП / ГЕНЕРАТОРА"],
+    states: ["ОБЫЧНАЯ РАБОТА", "СБОЙ ИНТЕРНЕТ-МАРШРУТА", "ВЫКЛЮЧЕНИЕ ЭЛЕКТРИЧЕСТВА"],
     hint: "нажмите на плашку, чтобы переключить сценарий",
     cloudTitle: "ОБЛАЧНАЯ LLM", ownTitle: "СВОЙ СЕРВЕР",
     employee: "СОТРУДНИК", cloudLabel: "ОБЛАКО", cable: "ИНТЕРНЕТ / ПОДВОДНЫЙ КАБЕЛЬ",
@@ -271,7 +275,7 @@ const T = {
   en: {
     title: "WHERE TO RUN LLMs AND AI AGENTS?",
     subtitle: "Hosting comparison and IT department preparation plan",
-    states: ["NORMAL OPERATION", "INTERNET ROUTE FAILURE", "POWER FROM UPS / GENERATOR"],
+    states: ["NORMAL OPERATION", "INTERNET ROUTE FAILURE", "POWER OUTAGE"],
     hint: "click the banner to switch the scenario",
     cloudTitle: "CLOUD LLM", ownTitle: "OWN SERVER",
     employee: "EMPLOYEE", cloudLabel: "CLOUD", cable: "INTERNET / SUBSEA CABLE",
